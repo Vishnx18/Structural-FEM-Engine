@@ -1,0 +1,14 @@
+{
+  "name": "structural-fem-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 001 — linear 3D truss solver and stress viewer",
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.js",
+    "bench": "node benchmarks/run.js",
+    "solve": "node src/cli.js"
+  }
+}

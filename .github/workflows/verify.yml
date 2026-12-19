@@ -1,0 +1,27 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --offline --ignore-scripts --no-audit
+      - run: npm run build && git diff --exit-code -- dist
+      - run: npm test
+      - run: node src/cli.js examples/bridge.json /tmp/bridge > /tmp/bridge.json
+      - run: python -m pip install -r tests/requirements.txt playwright==1.62.0
+      - run: python tests/reference.py
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser.py
+      - run: node benchmarks/run.js
