@@ -28,3 +28,7 @@ The chain suppresses intermediate transverse motion. The exact axial field is al
 ## Execution boundaries
 
 26 Node tests cover mechanics, rejection of invalid and nearly singular models, regression, CLI and a built-script integration run with a DOM adapter. Reference checks cover all three saved examples. The adapter exercises edit recovery, load scaling, camera changes and three export payloads. The video uses the actual canvas drawing code. [GitHub Actions run 50442884305](https://github.com/Vishnx18/Structural-FEM-Engine/actions/runs/50442884305) passed the real Chromium test after the local browser was unavailable. It exercised the camera, model switching, load control, all three downloads, singular rejection, corrected edits and a 390 px width check. That width assertion does not cover every device. No hardware experiment, design-code check or commercial solver comparison is claimed.
+
+## 002 · Capped transfers
+
+32 Node tests pass. The dense and HiGHS oracle solved 180 signed envelopes and 180 inverse programs and checked both allocations against independent stiffness equations. [Raw results](benchmarks/transfer-reference.json) and [methods](docs/Transfer.md) include tolerances and limitations. The LP comparison concerns the supplied example only.

@@ -55,3 +55,7 @@ For the example pyramid, four identical bars run from $(\pm1,\pm1,0)$ to $(0,0,h
 - University of Wuppertal, [Analytical stiffness matrices](https://cam.uni-wuppertal.de/fileadmin/bauing/baumechanik/FEM_1/Vorlesungen/L04_Analytical_Stiffness_Matrices.pdf), truss interpolation and displacement transformation. The three-direction formulation above extends the planar projection.
 - [3D truss element notes](https://www1.aucegypt.edu/faculty/myounan/meng453/ps/me453h1.pdf#page=9), direction cosines and global stiffness.
 - SciPy, [scipy.linalg.solve](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve.html), positive-definite reference solve.
+
+## 002 · Load uncertainty
+
+See [the constrained-transfer derivation](docs/Transfer.md) for the response operator, weight conservation, optimality proof, threshold inversion, computational cost and sensitivity.

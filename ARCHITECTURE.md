@@ -24,3 +24,19 @@ The pure solver has no DOM, network, storage or dependency imports. Node and the
 - tests/reference.py independently constructs a dense compatibility matrix. benchmarks/run.js shares assembly for the timed comparison, isolating solver costs.
 
 The UI has no accounts, persistent server or multi-user concurrency. For larger models, move factorization to a worker, add ordering and cache factors by geometry, properties and restraints. Preserve the reference tests before changing storage.
+
+## 002 · Fixed-payload extension
+
+~~~mermaid
+flowchart TD
+ A["Base loads and station bounds"] --> B["Assemble and factor once"]
+ B --> C["Static and unit load responses"]
+ C --> D["Sort each signed stress influence"]
+ D --> E["Budgeted peak"]
+ D --> F["Least transfer to threshold"]
+ E --> G["Replay actual loads with fresh FEM"]
+ F --> G
+ G --> H["3D view and JSON export"]
+~~~
+
+The factor closure is local to one fixed stiffness matrix. Each solve allocates its own work vector. Geometry, restraint or property edits require a new factorization. The example dialog is independent of custom model edits. The CLI accepts arbitrary valid station layouts.

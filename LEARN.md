@@ -50,3 +50,17 @@ Answers in order — both halve for a single bar. A single scalar extension stor
 Remove [1,2] from the bar restraints. Predict the zero-stiffness coordinate before running the model. Confirm rejection even with no Z load. Restore only the justified restraint. Then explain why adding an arbitrary small diagonal term can conceal a mechanism.
 
 Read the [Wuppertal lecture](https://cam.uni-wuppertal.de/fileadmin/bauing/baumechanik/FEM_1/Vorlesungen/L04_Analytical_Stiffness_Matrices.pdf) and the independent solve reference in THEORY.md. All learning tasks await your confirmation.
+
+## 002 · Why divide the total change by two?
+
+Moving 1 kN from A to B subtracts one and adds one. Absolute changes sum to two. This explains the half in the movement constraint. For a target bar, an influence coefficient is its stress change per newton added at a station. Moving a newton from A to B changes stress by the difference of their coefficients. An empty donor or a full receiver ends that segment. The [derivation and sources](docs/Transfer.md) connect the algorithm to elastic superposition and a linear program.
+
+- 0–5 min — Convert 13% of 250 MPa to a stress and sketch the eight stations.
+- 5–12 min — Start at 5 kN each. Transfer 4.5 kN from node 9 and 2.7494645 kN from node 8 to node 20. Check all caps, the 40 kN total and half the absolute change.
+- 12–20 min — Read factorize in src/solver.js. Trace stresses, extreme and the replay loop in src/transfer.js. Explain why the factor is valid across force changes only.
+- 20–25 min — Compare the two allocations in Cargo study. Change budget to zero. The first threshold remains unchanged because the inverse searches all budgets.
+- 25–30 min — Debug a deliberately doubled movement cost in your own copy. The vertical rod test should expose the mistake. Restore the formula.
+
+Quiz — What if all coefficients match? No transfer improves that signed stress. Can every member peak coexist? Generally no. Why stop at the meeting point? Further transfers cannot give positive gain. In real loading studies, preserving weight alone may still violate axle or moment constraints.
+
+Personal extension ideas — draw the stress versus budget breakpoints, add a lock for one station, and implement a separate brute-force grid checker. Practice is unconfirmed.

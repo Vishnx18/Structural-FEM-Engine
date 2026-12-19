@@ -1,5 +1,13 @@
 # Structural FEM Engine
 
+## Day 002 · How far can the cargo shift?
+
+[Open the live solver](https://structural-fem-engine.vercel.app/) · [Tested source](https://github.com/Vishnx18/Structural-FEM-Engine/commit/2570f82dc0d28b3872aea0976a04d462aaa421b7) · [CI evidence](https://github.com/Vishnx18/Structural-FEM-Engine/actions/runs/50530897156) · [Study](docs/Transfer.md) · [Prior work](NOVELTY.md)
+
+Select **Cargo study** and try a 12 kN movement budget at 13% of yield. The eight stations still carry 40 kN. The study identifies both the worst feasible allocation and the smallest movement that reaches the chosen screen. Replay either distribution on the truss in 3D or download all signed stress bounds. For custom stations run node src/cargo-cli.js scenario.json. The study runs locally in your browser. No account or remote database is required.
+
+On the supplied example, the first threshold occurs after moving 7.2495 kN. The combination of individual station limits, a conserved total, a movement budget and direct replay is the addition to this project. It was compared with 360 independent linear programs. The threshold is illustrative. Attribution remains AI-assisted.
+
 [![Verify](https://github.com/Vishnx18/Structural-FEM-Engine/actions/workflows/verify.yml/badge.svg)](https://github.com/Vishnx18/Structural-FEM-Engine/actions/workflows/verify.yml)
 
 **Day 001 · Computational mechanics · Linear static analysis of pin-jointed 3D trusses**

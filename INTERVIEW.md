@@ -78,3 +78,21 @@ Use only if you can explain the evidence. These describe the specification and A
 - Specified an AI-assisted 3D truss project whose generated solver passed 26 local Node tests, including singularity and equilibrium checks.
 - Defined analytical validation requirements for an AI-assisted solver with a measured maximum displacement difference of 4.69 × 10⁻¹⁷ m or less against SciPy on three examples.
 - Requested sparse and dense performance comparisons for an AI-assisted FEM project. Recorded medians were 8.75 and 35.83 ms at 480 free degrees of freedom.
+
+## Day 002 additions · AI-assisted cargo study
+
+**30 seconds.** A load multiplier changes the total weight. This study preserves 40 kN and redistributes it within station limits. The inverse calculation identifies a 7.2495 kN shift to an illustrative 32.5 MPa screen. A separate LP and fresh FEM solve check the allocation.
+
+**Two minutes.** Explain why linear elasticity permits adding unit responses. Describe the sorted donors and receivers, the factor of one half in movement cost, the two signs of stress and the difference between an envelope and a realizable allocation. Quote the measured nine-vector comparison and its limited scope.
+
+**Five minutes.** Spend one minute each on geometry, sparse factor reuse, the exchange argument, inversion on a constant-slope segment and validation against dense FEM plus HiGHS. Finish by explaining how restricted transfer paths would invalidate the greedy proof.
+
+1. **Why nine vectors?** One constant load plus eight independent stations.
+2. **Does total force conservation preserve moment?** No. The application points change.
+3. **Why take both signs?** A critical bar may be compressed or extended.
+4. **Can the crossing exceed the current budget?** Yes. The inverse ignores that budget.
+5. **Why independently replay?** It checks the predicted critical member against direct equilibrium.
+
+Difficult follow-ups — derive a dual bound, handle ties without claiming uniqueness, and model discrete cargo. Coding and viva practice — implement a lock by equating a station's bounds and explain why the feasible set shrinks.
+
+Evidence-based résumé option — Specified an AI-assisted engineering portfolio whose truss solver checked 180 signed stress bounds and 180 inverse programs against SciPy HiGHS. Do not attribute the implementation to yourself without personal work.
