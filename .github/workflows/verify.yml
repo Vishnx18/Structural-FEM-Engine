@@ -24,4 +24,10 @@ jobs:
       - run: python tests/reference.py
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chromium-view
+          path: assets/solver.png
+          if-no-files-found: error
+          retention-days: 7
       - run: node benchmarks/run.js

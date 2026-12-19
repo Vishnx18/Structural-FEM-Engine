@@ -1,5 +1,7 @@
 # Structural FEM Engine
 
+[![Verify](https://github.com/Vishnx18/Structural-FEM-Engine/actions/workflows/verify.yml/badge.svg)](https://github.com/Vishnx18/Structural-FEM-Engine/actions/workflows/verify.yml)
+
 **Day 001 · Computational mechanics · Linear static analysis of pin-jointed 3D trusses**
 
 A first-principles sparse solver, an interactive offline viewer and an independent SciPy verification path. Vishnu Karthick Pandian C specified the project and scope. The code, documentation, tests and recorded runs were produced by an AI agent. Personal implementation and understanding remain unconfirmed.
