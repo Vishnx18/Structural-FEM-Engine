@@ -44,4 +44,9 @@ test('built UI events, file contents, editor error recovery and view state',asyn
   assert.equal(ids.editor.open,true);assert.match(ids.error.textContent,/Singular/);
   modelField.value=readFileSync('examples/pyramid.json','utf8');ids.apply.onclick();
   assert.equal(ids.editor.open,false);assert.match(ids.metrics.innerHTML,/0\.27557/);
+  Object.assign(ids.study,{showModal(){this.open=true;},close(){this.open=false;}});
+  ids.threshold.value=13;ids.budget.value=12;ids.cargo.onclick();
+  assert.match(ids.limit.textContent,/7.2495/);
+  ids.cross.onclick();assert.match(ids.detail.innerHTML,/32.5 MPa/);
+  ids.cargo.onclick();ids.replay.onclick();assert.match(ids.detail.innerHTML,/34.984 MPa/);
 });

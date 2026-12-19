@@ -22,12 +22,15 @@ jobs:
       - run: node src/cli.js examples/bridge.json /tmp/bridge > /tmp/bridge.json
       - run: python -m pip install -r tests/requirements.txt playwright==1.62.0
       - run: python tests/reference.py
+      - run: python tests/transfer_reference.py
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser.py
       - uses: actions/upload-artifact@v4
         with:
           name: chromium-view
-          path: assets/solver.png
+          path: |
+            assets/solver.png
+            assets/cargo.png
           if-no-files-found: error
           retention-days: 7
       - run: node benchmarks/run.js

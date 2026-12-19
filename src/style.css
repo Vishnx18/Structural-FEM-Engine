@@ -37,3 +37,11 @@ main{grid-template-columns:1fr;margin-top:14px;gap:12px}.stage{min-height:430px}
 .foot span:first-child{display:none}.legend{font-size:10px;bottom:44px}header{padding:12px 4%}
 .actions button{padding:6px;font-size:12px}#reset{padding:6px}.top{top:14px}.top span{font-size:11px}
 }
+#cargo,#replay{color:white;background:#066d69}
+#study{padding:24px;max-height:92vh}#study h2{margin:5px 0}
+#summary{background:#e2f4f1;padding:10px;color:#075e58;font-weight:650}
+#allocation{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#allocation div{padding:7px;background:#edf3f6;border-radius:6px;font-size:12px}
+#allocation meter{display:block;width:100%}
+button:disabled{opacity:.48;cursor:default}
+@media(max-width:530px){#allocation{grid-template-columns:1fr 1fr}#study{padding:14px}}

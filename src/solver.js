@@ -63,7 +63,11 @@ export function assemble(m) {
 
 // Symmetric diagonal equilibration followed by sparse LDLᵀ elimination.
 // Each map stores the active upper row, then the corresponding column of L.
-export function factorSolve({K,F,free}) {
+export function factorSolve(system) {
+  return factorize(system)(system.F);
+}
+
+export function factorize({K,free}) {
   const idx = new Map(free.map((v,i)=>[v,i]));
   const singular = i=>'Singular or nearly singular model near node '+
     Math.floor(free[i]/3)+' axis '+'XYZ'[free[i]%3]+'. Check bracing and restraints.';
@@ -80,7 +84,7 @@ export function factorSolve({K,F,free}) {
     }
     return row;
   });
-  const y=free.map((v,i)=>F[v]/d[i]);
+  const pivots=vector(free.length);
   let minPivot=1, fill=0, work=0;
   for (let i=0;i<A.length;i++) {
     const row=A[i], p=row.get(i);
@@ -92,18 +96,26 @@ export function factorSolve({K,F,free}) {
     check(work<=4e7,'Excessive factor fill. Reorder nodes or use a smaller model.');
     for (const [j,a] of row) {
       const l=a/p;
-      y[j]-=l*y[i];
+
       for (const [k,b] of row) if (k>=j) A[j].set(k,(A[j].get(k)??0)-l*b);
     }
-    y[i]/=p;
+    pivots[i]=p;
     for (const [j,a] of row) row.set(j,a/p);
   }
-  const u=vector(F.length);
-  for (let i=A.length-1;i>=0;i--) {
-    for (const [j,l] of A[i]) y[i]-=l*y[j];
-    u[free[i]]=y[i]/d[i];
-  }
-  return {u,minPivot:free.length?minPivot:null,fill};
+  return function substitute(F) {
+    check(F?.length===K.length && F.every(finite),'Invalid right-hand side');
+    const y=free.map((v,i)=>F[v]/d[i]);
+    for (let i=0;i<A.length;i++) {
+      for (const [j,l] of A[i]) y[j]-=l*y[i];
+      y[i]/=pivots[i];
+    }
+    const u=vector(F.length);
+    for (let i=A.length-1;i>=0;i--) {
+      for (const [j,l] of A[i]) y[i]-=l*y[j];
+      u[free[i]]=y[i]/d[i];
+    }
+    return {u,minPivot:free.length?minPivot:null,fill};
+  };
 }
 
 const triples = a=>Array.from({length:a.length/3},(_,i)=>Array.from(a.slice(3*i,3*i+3)));

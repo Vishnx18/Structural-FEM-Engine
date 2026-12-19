@@ -5,8 +5,8 @@
 <title>Structural FEM Engine • 3D truss lab</title>
 <link rel="stylesheet" href="./style.css">
 <header><div class="logo"><svg viewBox="0 0 36 36" width="36" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 18 2 33 10 33 26 18 34 3 26Z M3 10 18 18 33 10 18 34 3 10M18 18V34M3 26 18 2 33 26"/></svg>
-<div><b>Structural FEM Engine</b><small>LINEAR STATICS &nbsp; / &nbsp; DAY 001</small></div></div>
-<div class="actions"><button id="edit">Edit model</button><button id="json">JSON ↓</button><button id="csv">Members CSV ↓</button><button id="nodal">Nodes CSV ↓</button></div></header>
+<div><b>Structural FEM Engine</b><small>LINEAR STATICS &nbsp; / &nbsp; DAY 002</small></div></div>
+<div class="actions"><button id="cargo">Cargo study</button><button id="edit">Edit model</button><button id="json">JSON ↓</button><button id="csv">Members CSV ↓</button><button id="nodal">Nodes CSV ↓</button></div></header>
 <main>
 <section class="stage">
 <div class="top"><div><small>MODEL SPACE &nbsp; / &nbsp; 3D</small><h1 id="name"></h1><span id="meta"></span></div>
@@ -35,6 +35,21 @@
 <section class="notes"><div id="health" role="status"></div>
 <p>Small-displacement, pin-jointed truss · SI units · Yield screening only. Compression members may buckle before yield. Educational use only.</p></section>
 </main>
+<dialog id="study">
+<form method="dialog"><button style="float:right">Close</button></form>
+<small>DAY 002 · FIXED EXAMPLE</small>
+<h2>Cargo redistribution</h2>
+<p>Eight stations share 40 kN on the five-bay truss. Each starts at 5 kN, with a 0.5 kN minimum and a 14 or 11 kN ceiling. Other loads stay fixed. This study runs separately from the editor.</p>
+<label for="budget">Maximum weight moved <output id="budgetLabel"></output></label>
+<input id="budget" type="range" min="0" max="36" step="0.25" value="12">
+<label for="threshold">Stress screening level <output id="thresholdLabel"></output></label>
+<input id="threshold" type="range" min="5" max="20" step="0.25" value="13">
+<p id="summary" role="status"></p>
+<div id="allocation"></div>
+<p id="limit"></p>
+<div class="actions"><button id="replay">View peak in 3D</button><button id="cross">View threshold in 3D</button><button id="saveStudy">Study JSON ↓</button></div>
+<p>These are static scenarios. The threshold is a user-selected fraction of yield, not a design limit. Replay replaces the current model at 1×.</p>
+</dialog>
 <dialog id="editor"><form method="dialog"><button style="float:right">Cancel</button></form><h2>Edit model</h2>
 <p>Zero-based indices. Nodes [x,y,z] in m. Bars [start,end,material]. Materials use E and yield in Pa, area in m². Fixed [node,axis] with X=0, Y=1, Z=2. Loads [node,Fx,Fy,Fz] in N.</p>
 <textarea aria-label="Model JSON" spellcheck="false"></textarea>

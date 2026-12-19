@@ -42,10 +42,18 @@ main{grid-template-columns:1fr;margin-top:14px;gap:12px}.stage{min-height:430px}
 .foot span:first-child{display:none}.legend{font-size:10px;bottom:44px}header{padding:12px 4%}
 .actions button{padding:6px;font-size:12px}#reset{padding:6px}.top{top:14px}.top span{font-size:11px}
 }
+#cargo,#replay{color:white;background:#066d69}
+#study{padding:24px;max-height:92vh}#study h2{margin:5px 0}
+#summary{background:#e2f4f1;padding:10px;color:#075e58;font-weight:650}
+#allocation{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#allocation div{padding:7px;background:#edf3f6;border-radius:6px;font-size:12px}
+#allocation meter{display:block;width:100%}
+button:disabled{opacity:.48;cursor:default}
+@media(max-width:530px){#allocation{grid-template-columns:1fr 1fr}#study{padding:14px}}
 </style>
 <header><div class="logo"><svg viewBox="0 0 36 36" width="36" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 18 2 33 10 33 26 18 34 3 26Z M3 10 18 18 33 10 18 34 3 10M18 18V34M3 26 18 2 33 26"/></svg>
-<div><b>Structural FEM Engine</b><small>LINEAR STATICS &nbsp; / &nbsp; DAY 001</small></div></div>
-<div class="actions"><button id="edit">Edit model</button><button id="json">JSON ↓</button><button id="csv">Members CSV ↓</button><button id="nodal">Nodes CSV ↓</button></div></header>
+<div><b>Structural FEM Engine</b><small>LINEAR STATICS &nbsp; / &nbsp; DAY 002</small></div></div>
+<div class="actions"><button id="cargo">Cargo study</button><button id="edit">Edit model</button><button id="json">JSON ↓</button><button id="csv">Members CSV ↓</button><button id="nodal">Nodes CSV ↓</button></div></header>
 <main>
 <section class="stage">
 <div class="top"><div><small>MODEL SPACE &nbsp; / &nbsp; 3D</small><h1 id="name"></h1><span id="meta"></span></div>
@@ -74,6 +82,21 @@ main{grid-template-columns:1fr;margin-top:14px;gap:12px}.stage{min-height:430px}
 <section class="notes"><div id="health" role="status"></div>
 <p>Small-displacement, pin-jointed truss · SI units · Yield screening only. Compression members may buckle before yield. Educational use only.</p></section>
 </main>
+<dialog id="study">
+<form method="dialog"><button style="float:right">Close</button></form>
+<small>DAY 002 · FIXED EXAMPLE</small>
+<h2>Cargo redistribution</h2>
+<p>Eight stations share 40 kN on the five-bay truss. Each starts at 5 kN, with a 0.5 kN minimum and a 14 or 11 kN ceiling. Other loads stay fixed. This study runs separately from the editor.</p>
+<label for="budget">Maximum weight moved <output id="budgetLabel"></output></label>
+<input id="budget" type="range" min="0" max="36" step="0.25" value="12">
+<label for="threshold">Stress screening level <output id="thresholdLabel"></output></label>
+<input id="threshold" type="range" min="5" max="20" step="0.25" value="13">
+<p id="summary" role="status"></p>
+<div id="allocation"></div>
+<p id="limit"></p>
+<div class="actions"><button id="replay">View peak in 3D</button><button id="cross">View threshold in 3D</button><button id="saveStudy">Study JSON ↓</button></div>
+<p>These are static scenarios. The threshold is a user-selected fraction of yield, not a design limit. Replay replaces the current model at 1×.</p>
+</dialog>
 <dialog id="editor"><form method="dialog"><button style="float:right">Cancel</button></form><h2>Edit model</h2>
 <p>Zero-based indices. Nodes [x,y,z] in m. Bars [start,end,material]. Materials use E and yield in Pa, area in m². Fixed [node,axis] with X=0, Y=1, Z=2. Loads [node,Fx,Fy,Fz] in N.</p>
 <textarea aria-label="Model JSON" spellcheck="false"></textarea>
@@ -143,7 +166,11 @@ function assemble(m) {
 
 // Symmetric diagonal equilibration followed by sparse LDLᵀ elimination.
 // Each map stores the active upper row, then the corresponding column of L.
-function factorSolve({K,F,free}) {
+function factorSolve(system) {
+  return factorize(system)(system.F);
+}
+
+function factorize({K,free}) {
   const idx = new Map(free.map((v,i)=>[v,i]));
   const singular = i=>'Singular or nearly singular model near node '+
     Math.floor(free[i]/3)+' axis '+'XYZ'[free[i]%3]+'. Check bracing and restraints.';
@@ -160,7 +187,7 @@ function factorSolve({K,F,free}) {
     }
     return row;
   });
-  const y=free.map((v,i)=>F[v]/d[i]);
+  const pivots=vector(free.length);
   let minPivot=1, fill=0, work=0;
   for (let i=0;i<A.length;i++) {
     const row=A[i], p=row.get(i);
@@ -172,18 +199,26 @@ function factorSolve({K,F,free}) {
     check(work<=4e7,'Excessive factor fill. Reorder nodes or use a smaller model.');
     for (const [j,a] of row) {
       const l=a/p;
-      y[j]-=l*y[i];
+
       for (const [k,b] of row) if (k>=j) A[j].set(k,(A[j].get(k)??0)-l*b);
     }
-    y[i]/=p;
+    pivots[i]=p;
     for (const [j,a] of row) row.set(j,a/p);
   }
-  const u=vector(F.length);
-  for (let i=A.length-1;i>=0;i--) {
-    for (const [j,l] of A[i]) y[i]-=l*y[j];
-    u[free[i]]=y[i]/d[i];
-  }
-  return {u,minPivot:free.length?minPivot:null,fill};
+  return function substitute(F) {
+    check(F?.length===K.length && F.every(finite),'Invalid right-hand side');
+    const y=free.map((v,i)=>F[v]/d[i]);
+    for (let i=0;i<A.length;i++) {
+      for (const [j,l] of A[i]) y[j]-=l*y[i];
+      y[i]/=pivots[i];
+    }
+    const u=vector(F.length);
+    for (let i=A.length-1;i>=0;i--) {
+      for (const [j,l] of A[i]) y[i]-=l*y[j];
+      u[free[i]]=y[i]/d[i];
+    }
+    return {u,minPivot:free.length?minPivot:null,fill};
+  };
 }
 
 const triples = a=>Array.from({length:a.length/3},(_,i)=>Array.from(a.slice(3*i,3*i+3)));
@@ -276,6 +311,124 @@ function chain(n) {
   m.bars=m.nodes.slice(1).map((_,i)=>[i,i+1,0]);
   m.loads[0][0]=n;
   return m;
+}
+
+
+
+
+/** @typedef {{node:number,min:number,weight:number,max:number}} Station */
+function cargoExample() {
+  const model=bridge();
+  model.loads=[[22,2000,1200,0]];
+  const stations=[8,9,12,13,16,17,20,21].map((node,i)=>({
+    node,min:500,weight:5000,max:i%2?11000:14000
+  }));
+  return {model,stations,budget:12000,fraction:0.13};
+}
+
+function requireCargo(test,message) {
+  if (!test) throw new RangeError(message);
+}
+
+/** Construct a conventional FEM input. Positive cargo acts along negative Z. */
+function loaded(model,stations,weights) {
+  return {...model,loads:[...model.loads,...stations.map(({node},i)=>[node,0,0,-weights[i]])]};
+}
+
+// Traverse the piecewise linear optimum for one signed objective.
+// Donors are exhausted in increasing order, receivers in decreasing order.
+function extreme(start,coeff,stations,budget,threshold) {
+  const order=stations.map((_,i)=>i).sort((a,b)=>coeff[a]-coeff[b] || a-b);
+  const weights=stations.map(s=>s.weight);
+  let lo=0,hi=order.length-1,moved=0,value=start;
+  let crossing=start>=threshold?{moved,weights:weights.slice()}:null;
+  let capped=null;
+  while(lo<hi){
+    const a=order[lo], b=order[hi], gain=coeff[b]-coeff[a];
+    if(gain<=0)break;
+    const supply=weights[a]-stations[a].min, room=stations[b].max-weights[b];
+    const step=Math.min(supply,room);
+    function at(amount) {
+      const w=weights.slice();
+      w[a]-=amount;
+      w[b]+=amount;
+      return {moved:moved+amount,weights:w,value:value+gain*amount};
+    }
+    if(!capped && moved+step>=budget)capped=at(Math.max(0,budget-moved));
+    if(!crossing && value+gain*step>=threshold){
+      crossing=at(Math.min(step,Math.max(0,(threshold-value)/gain)));
+    }
+    if(crossing && capped)break;
+    value+=gain*step;
+    moved+=step;
+    weights[a]-=step;
+    weights[b]+=step;
+    if(supply<=room)lo++;
+    if(room<=supply)hi--;
+  }
+  return {limit:capped??{moved,weights,value},crossing};
+}
+
+/** @param {{model:object,stations:Station[],budget:number,fraction:number}} input */
+function envelope({model,stations,budget,fraction}) {
+  requireCargo(Array.isArray(stations)&&stations.length>=2&&stations.length<=64,'Choose 2–64 stations');
+  requireCargo(Number.isFinite(budget)&&budget>=0&&budget<=1e12,'Invalid transfer budget');
+  requireCargo(Number.isFinite(fraction)&&fraction>0&&fraction<=1,'Invalid yield fraction');
+  const system=assemble(model);
+  requireCargo(model.loads.length+stations.length<=8000,'Too many loads for replay');
+  const used=new Set();
+  for(const s of stations){
+    requireCargo(s && Number.isInteger(s.node)&&s.node>=0&&s.node<model.nodes.length&&
+      !used.has(s.node),'Invalid or duplicate station');
+    used.add(s.node);
+    requireCargo([s.min,s.weight,s.max].every(Number.isFinite)&&0<=s.min&&s.min<=s.weight&&
+      s.weight<=s.max&&s.max<=1e10,'Invalid cargo bounds');
+  }
+  const apply=factorize(system);
+  const {F,elements}=system;
+  function stresses(rhs) {
+    const {u}=apply(rhs);
+    return elements.map(({mat,b,dof,length})=>{
+      const stress=mat.E*b.reduce((sum,x,j)=>sum+x*u[dof[j]],0)/length;
+      requireCargo(Number.isFinite(stress),'Nonfinite influence');
+      return stress;
+    });
+  }
+  const fixed=stresses(F);
+  const columns=stations.map(({node})=>{
+    const unit=new Float64Array(F.length);
+    unit[3*node+2]=-1;
+    return stresses(unit);
+  });
+  let peak=null,first=null;
+  const ranges=elements.map(({mat},member)=>{
+    const c=columns.map(col=>col[member]);
+    const nominal=c.reduce((v,x,i)=>v+x*stations[i].weight,fixed[member]);
+    const row={member,nominal};
+    for(const sign of [-1,1]){
+      const {limit,crossing}=extreme(sign*nominal,c.map(x=>sign*x),stations,budget,fraction*mat.yield);
+      const ratio=limit.value/mat.yield;
+      row[sign===1?'max':'min']=sign*limit.value;
+      if(!peak||ratio>peak.ratio)peak={member,sign,ratio,stress:sign*limit.value,
+        weights:limit.weights,moved:limit.moved};
+      if(crossing && (!first||crossing.moved<first.moved)){
+        first={member,sign,moved:crossing.moved,weights:crossing.weights};
+      }
+    }
+    return row;
+  });
+  // Rebuild and solve independently of the influence prediction for each critical allocation.
+  for(const witness of [peak,first].filter(Boolean)){
+    const replay=solve(loaded(model,stations,witness.weights));
+    const stress=replay.members[witness.member].stress;
+    const target=elements[witness.member].mat.yield*fraction;
+    const predicted=witness===peak?peak.stress:
+      witness.moved===0?ranges[witness.member].nominal:witness.sign*target;
+    requireCargo(Math.abs(stress-predicted)<=1e-3+1e-7*Math.abs(predicted),'Replay disagreement');
+    witness.replayStress=stress;
+    witness.residual=replay.residual;
+  }
+  return {ranges,peak,first};
 }
 
 // Orthographic orbit camera. Only the drawn geometry uses the amplification.
@@ -381,6 +534,7 @@ function viewer(canvas,select) {
 
 
 
+
 const el=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'), editor=el('editor');
 const field=document.querySelector('textarea');
@@ -453,5 +607,48 @@ el('json').onclick=()=>download('analysis.json',JSON.stringify({model,multiplier
 el('csv').onclick=()=>download('members.csv',csv(result),'text/csv');
 el('nodal').onclick=()=>download('nodes.csv',nodeCSV(result),'text/csv');
 selectExample();
+
+let study;
+function computeStudy(){
+  const input=cargoExample();
+  input.budget=Number(el('budget').value)*1000;
+  input.fraction=Number(el('threshold').value)/100;
+  el('budgetLabel').textContent=input.budget/1000+' kN';
+  el('thresholdLabel').textContent=el('threshold').value+'% of yield';
+  try{
+    const output=envelope(input);
+    const {peak,first}=output;
+    study={input,...output};
+    el('summary').textContent='Peak utilization '+(100*peak.ratio).toFixed(2)+'% · M'+peak.member+
+      ' at '+(peak.stress/1e6).toFixed(3)+' MPa · '+(peak.moved/1000).toFixed(2)+' kN moved';
+    el('allocation').innerHTML=peak.weights.map((w,i)=>{
+      const s=input.stations[i];
+      return '<div>Node '+s.node+' · '+(w/1000).toFixed(2)+' kN<meter max="'+s.max+'" value="'+w+'"></meter></div>';
+    }).join('');
+    el('limit').textContent=first?'Across all budgets, the first threshold occurs at '+
+      (first.moved/1000).toFixed(4)+' kN moved (M'+first.member+'). '+
+      (first.moved<=input.budget?'Within budget.':'Beyond the current budget.'):'Threshold unreachable under these station bounds.';
+    el('cross').disabled=!first;
+    el('replay').disabled=el('saveStudy').disabled=false;
+  }catch(err){
+    study=null;
+    el('summary').textContent=err.message;
+    el('allocation').innerHTML=el('limit').textContent='';
+    el('cross').disabled=el('replay').disabled=el('saveStudy').disabled=true;
+  }
+}
+el('cargo').onclick=()=>{computeStudy();el('study').showModal();};
+el('budget').oninput=el('threshold').oninput=computeStudy;
+function replayCargo(key){
+  const w=study[key],{model,stations}=study.input;
+  loadModel(loaded(model,stations,w.weights),key==='peak'?'Cargo · peak allocation':'Cargo · threshold allocation');
+  el('example').selectedIndex=-1;
+  el('member').value=String(w.member);
+  refresh();
+  el('study').close();
+}
+el('replay').onclick=()=>replayCargo('peak');
+el('cross').onclick=()=>replayCargo('first');
+el('saveStudy').onclick=()=>download('cargo.json',JSON.stringify(study,null,2),'application/json');
 </script>
 </html>

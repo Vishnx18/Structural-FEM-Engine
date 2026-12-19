@@ -1,3 +1,4 @@
+import {cargoExample,envelope,loaded} from './transfer.js';
 import {bridge,pyramid,bar} from './models.js';
 import {solve,csv,nodeCSV} from './solver.js';
 import {viewer} from './viewer.js';
@@ -74,3 +75,46 @@ el('json').onclick=()=>download('analysis.json',JSON.stringify({model,multiplier
 el('csv').onclick=()=>download('members.csv',csv(result),'text/csv');
 el('nodal').onclick=()=>download('nodes.csv',nodeCSV(result),'text/csv');
 selectExample();
+
+let study;
+function computeStudy(){
+  const input=cargoExample();
+  input.budget=Number(el('budget').value)*1000;
+  input.fraction=Number(el('threshold').value)/100;
+  el('budgetLabel').textContent=input.budget/1000+' kN';
+  el('thresholdLabel').textContent=el('threshold').value+'% of yield';
+  try{
+    const output=envelope(input);
+    const {peak,first}=output;
+    study={input,...output};
+    el('summary').textContent='Peak utilization '+(100*peak.ratio).toFixed(2)+'% · M'+peak.member+
+      ' at '+(peak.stress/1e6).toFixed(3)+' MPa · '+(peak.moved/1000).toFixed(2)+' kN moved';
+    el('allocation').innerHTML=peak.weights.map((w,i)=>{
+      const s=input.stations[i];
+      return '<div>Node '+s.node+' · '+(w/1000).toFixed(2)+' kN<meter max="'+s.max+'" value="'+w+'"></meter></div>';
+    }).join('');
+    el('limit').textContent=first?'Across all budgets, the first threshold occurs at '+
+      (first.moved/1000).toFixed(4)+' kN moved (M'+first.member+'). '+
+      (first.moved<=input.budget?'Within budget.':'Beyond the current budget.'):'Threshold unreachable under these station bounds.';
+    el('cross').disabled=!first;
+    el('replay').disabled=el('saveStudy').disabled=false;
+  }catch(err){
+    study=null;
+    el('summary').textContent=err.message;
+    el('allocation').innerHTML=el('limit').textContent='';
+    el('cross').disabled=el('replay').disabled=el('saveStudy').disabled=true;
+  }
+}
+el('cargo').onclick=()=>{computeStudy();el('study').showModal();};
+el('budget').oninput=el('threshold').oninput=computeStudy;
+function replayCargo(key){
+  const w=study[key],{model,stations}=study.input;
+  loadModel(loaded(model,stations,w.weights),key==='peak'?'Cargo · peak allocation':'Cargo · threshold allocation');
+  el('example').selectedIndex=-1;
+  el('member').value=String(w.member);
+  refresh();
+  el('study').close();
+}
+el('replay').onclick=()=>replayCargo('peak');
+el('cross').onclick=()=>replayCargo('first');
+el('saveStudy').onclick=()=>download('cargo.json',JSON.stringify(study,null,2),'application/json');

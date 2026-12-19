@@ -41,6 +41,22 @@ with sync_playwright() as pw:
     assert '0.27557' in page.inner_text('#metrics')
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.click("#cargo")
+    assert "7.2495" in page.inner_text("#limit")
+    page.locator("#budget").press("Home")
+    assert "Beyond" in page.inner_text("#limit")
+    page.click("#cross")
+    assert "32.5 MPa" in page.inner_text("#detail")
+    page.set_viewport_size({"width":1440,"height":900})
+    page.click("#cargo")
+    page.locator("#budget").press("End")
+    assert "Within" in page.inner_text("#limit")
+    page.screenshot(path="assets/cargo.png",full_page=True)
+    with page.expect_download() as item:
+        page.click("#saveStudy")
+    assert len(json.loads(item.value.path().read_text())["ranges"])==90
+    page.click("#replay")
+    assert "peak allocation" in page.inner_text("#name")
     assert not errors,errors
     browser.close()
     print('PASS: offline build, camera, model switching, load, 3 downloads, singular rejection, edit, mobile width')
